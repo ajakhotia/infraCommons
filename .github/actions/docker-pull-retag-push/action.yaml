@@ -1,7 +1,8 @@
 name: docker-pull-retag-push
 description: |
-  Pulls a publicly available Docker image, retags it, and pushes it to a
-  target registry. Useful for caching upstream images on a schedule.
+  Copies a publicly available Docker image to a target registry with every
+  platform it publishes, registry to registry. Useful for caching upstream
+  images on a schedule. Callers must set up a buildx builder.
 
 inputs:
   source:
@@ -23,16 +24,8 @@ runs:
         source="${{ inputs.source }}"
         destination="${{ inputs.destination }}"
 
-        echo "::group::Pulling ${source}"
-        docker pull "${source}"
-        echo "::endgroup::"
-
-        echo "::group::Tagging as ${destination}"
-        docker tag "${source}" "${destination}"
-        echo "::endgroup::"
-
-        echo "::group::Pushing ${destination}"
-        docker push "${destination}"
+        echo "::group::Copying ${source} to ${destination}"
+        docker buildx imagetools create --tag "${destination}" "${source}"
         echo "::endgroup::"
 
         echo "### Cached image" >> "$GITHUB_STEP_SUMMARY"

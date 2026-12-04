@@ -16,7 +16,7 @@ inputs:
 
   build-name:
     required: true
-    description: "Name of the build (e.g. 'ubuntu:22.04/linux-clang-19/deploy')."
+    description: "Name of the build (e.g. 'ubuntu:24.04/linux-clang-22/deploy')."
 
 outputs:
   name:
