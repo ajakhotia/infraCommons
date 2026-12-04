@@ -16,7 +16,6 @@ jobs:
           - ubuntu:latest
           - ubuntu:26.04
           - ubuntu:24.04
-          - ubuntu:22.04
     steps:
       - name: checkout
         uses: actions/checkout@v7
@@ -33,6 +32,9 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: setup-buildx
+        uses: docker/setup-buildx-action@v4
 
       - name: pull-retag-push
         uses: ./.github/actions/docker-pull-retag-push

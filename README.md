@@ -9,7 +9,7 @@
   <a href="https://github.com/ajakhotia/infraCommons/actions/workflows/docker-snapshot-weekly.yaml"><img src="https://github.com/ajakhotia/infraCommons/actions/workflows/docker-snapshot-weekly.yaml/badge.svg" alt="docker-snapshot-weekly"/></a>
   <a href="https://github.com/ajakhotia/infraCommons/actions/workflows/docker-snapshot-monthly.yaml"><img src="https://github.com/ajakhotia/infraCommons/actions/workflows/docker-snapshot-monthly.yaml/badge.svg" alt="docker-snapshot-monthly"/></a>
   <img src="https://img.shields.io/badge/toolchain-Clang%2021%2F22%20%7C%20GCC%2014%2F15-informational" alt="Toolchains"/>
-  <img src="https://img.shields.io/badge/platform-Ubuntu%2022.04%20%7C%2024.04-E95420?logo=ubuntu&logoColor=white" alt="Platform"/>
+  <img src="https://img.shields.io/badge/platform-Ubuntu%2024.04%20%7C%2026.04-E95420?logo=ubuntu&logoColor=white" alt="Platform"/>
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"/>
 </p>
 
@@ -389,14 +389,14 @@ stays the source of truth everywhere:
   "groups": [
     {
       "group": "Basics",
-      "ubuntu:22.04": "ca-certificates curl wget",
       "ubuntu:24.04": "ca-certificates curl wget",
+      "ubuntu:26.04": "ca-certificates curl wget",
       "tag": "all"
     },
     {
       "group": "Compilers",
-      "ubuntu:22.04": "clang-22 gcc-15 g++-15 gfortran-15",
       "ubuntu:24.04": "clang-22 gcc-15 g++-15 gfortran-15",
+      "ubuntu:26.04": "clang-22 gcc-15 g++-15 gfortran-15",
       "tag": "all"
     }
   ]
@@ -540,7 +540,7 @@ Real-world usage:
 ### 🏷️ oci-compliant-image-name
 
 Constructs a fully qualified, OCI-compliant image name from a registry, repository, and build
-name, normalising each component along the way, so matrix values like `ubuntu:22.04/deploy`
+name, normalising each component along the way, so matrix values like `ubuntu:24.04/deploy`
 become valid image paths without ad-hoc `sed`.
 
 ```yaml
@@ -548,11 +548,11 @@ become valid image paths without ad-hoc `sed`.
   id: image-name
   uses: ajakhotia/infraCommons/.github/actions/oci-compliant-image-name@main
   with:
-    build-name: ubuntu:22.04/linux-clang-22/deploy
+    build-name: ubuntu:24.04/linux-clang-22/deploy
     # registry defaults to ghcr.io, repository defaults to the current repo
 
 - run: echo ${{ steps.image-name.outputs.name }}
-  # e.g. ghcr.io/ajakhotia/nioc/ubuntu-22-04/linux-clang-22/deploy
+  # e.g. ghcr.io/ajakhotia/nioc/ubuntu-24-04/linux-clang-22/deploy
 ```
 
 Real-world usage:
@@ -611,8 +611,8 @@ ghcr.io/ajakhotia/infracommons/<cadence>/<image>:<tag>
 | `weekly`  | Every Sunday at 00:00 UTC            |
 | `monthly` | First day of each month at 00:00 UTC |
 
-Currently snapshotted: `ubuntu:rolling`, `ubuntu:latest`, `ubuntu:24.04`, `ubuntu:22.04`; see
-the [snapshot workflows](.github/workflows) for the live matrix.
+Currently snapshotted, with every platform upstream publishes: `ubuntu:rolling`, `ubuntu:latest`,
+`ubuntu:26.04`, `ubuntu:24.04`; see the [snapshot workflows](.github/workflows) for the live matrix.
 
 ```dockerfile
 FROM ghcr.io/ajakhotia/infracommons/monthly/ubuntu:24.04
@@ -642,8 +642,8 @@ ghcr.io/ajakhotia/infracommons/<cadence>-base/<normalized-os>:<tag>
 For example, the weekly base image for Ubuntu 24.04 is
 `ghcr.io/ajakhotia/infracommons/weekly-base/ubuntu-24-04:latest`. The OS segment is normalized
 for OCI compliance (`ubuntu:24.04` becomes `ubuntu-24-04`), and every push is also tagged
-`sha-<commit>`. Images are published for `ubuntu:22.04`, `ubuntu:24.04`, and `ubuntu:26.04` on
-both the `weekly` and the `monthly` cadence. Each cadence rebuilds right after the matching
+`sha-<commit>`. Images are published for `ubuntu:24.04` and `ubuntu:26.04`, each for
+`linux/amd64` and `linux/arm64`, on both the `weekly` and the `monthly` cadence. Each cadence rebuilds right after the matching
 snapshot refresh, sequenced by the [wait-for-workflow](.github/actions/wait-for-workflow)
 action rather than by guessing at cron offsets.
 

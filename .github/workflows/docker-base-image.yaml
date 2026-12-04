@@ -53,7 +53,6 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - ubuntu:22.04
           - ubuntu:24.04
           - ubuntu:26.04
 
@@ -69,6 +68,10 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: setup-qemu
+        id: setup-qemu
+        uses: docker/setup-qemu-action@v4
 
       - name: setup-buildx
         id: setup-buildx
@@ -93,6 +96,7 @@ jobs:
           dockerfile: docker/ubuntuBase.dockerfile
           target-stage: base
           cache-backend: registry
+          platforms: linux/amd64,linux/arm64
           image-name: ${{ steps.image-name-base.outputs.name }}
           shared-cache-to: ${{ steps.job-cache-base.outputs.name }}:cache
           build-args: |
@@ -138,7 +142,6 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - ubuntu:22.04
           - ubuntu:24.04
           - ubuntu:26.04
 
@@ -154,6 +157,10 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: setup-qemu
+        id: setup-qemu
+        uses: docker/setup-qemu-action@v4
 
       - name: setup-buildx
         id: setup-buildx
@@ -178,6 +185,7 @@ jobs:
           dockerfile: docker/ubuntuBase.dockerfile
           target-stage: base
           cache-backend: registry
+          platforms: linux/amd64,linux/arm64
           image-name: ${{ steps.image-name-base.outputs.name }}
           shared-cache-to: ${{ steps.job-cache-base.outputs.name }}:cache
           build-args: |
