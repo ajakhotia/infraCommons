@@ -9,6 +9,7 @@ set -euo pipefail
 #   llvm      apt.llvm.org (Clang/LLVM)
 #   nvidia    NVIDIA CUDA repository
 #   kitware   apt.kitware.com (CMake)
+#   deadsnakes  deadsnakes PPA (newer Python releases), on request only
 #
 # Each tap registers a source and its signing key using the
 # vendor's own supported mechanism, and nothing else. Package
@@ -16,15 +17,17 @@ set -euo pipefail
 # run 'apt-get update' after this script before installing.
 # ------------------------------------------------------------
 
-readonly ALL_TAPS=(gnu llvm nvidia kitware)
+readonly DEFAULT_TAPS=(gnu llvm nvidia kitware)
+readonly ALL_TAPS=("${DEFAULT_TAPS[@]}" deadsnakes)
 
 usage() {
   cat << 'EOF'
 Usage: addAptSources.sh [-y] [TAP ...]
 
 Registers upstream apt sources for the requested taps. With no
-taps named, all of them are set up: gnu llvm nvidia kitware.
-Naming one or more taps restricts the run to just those.
+taps named, the default ones are set up: gnu llvm nvidia kitware.
+Naming one or more taps restricts the run to just those; deadsnakes
+is set up only when named.
 
 Options:
   -y   Assume "yes" to all prompts (non-interactive).
@@ -174,6 +177,15 @@ tap_kitware() {
   # Install it (after 'apt-get update') to hand key management to apt.
 }
 
+tap_deadsnakes() {
+  if [[ "${distro_id}" != "ubuntu" ]]; then
+    fail "deadsnakes: The deadsnakes PPA publishes for Ubuntu only (detected: '${distro_id}')."
+  fi
+
+  echo "deadsnakes: Adding the deadsnakes PPA (ppa:deadsnakes/ppa)..."
+  add-apt-repository -y -n ppa:deadsnakes/ppa
+}
+
 # ------------------------------------------------------------------- main ----
 
 assume_yes=false
@@ -196,7 +208,7 @@ shift $((OPTIND - 1))
 
 taps=("$@")
 if [[ ${#taps[@]} -eq 0 ]]; then
-  taps=("${ALL_TAPS[@]}")
+  taps=("${DEFAULT_TAPS[@]}")
 fi
 for tap in "${taps[@]}"; do
   if [[ " ${ALL_TAPS[*]} " != *" ${tap} "* ]]; then
