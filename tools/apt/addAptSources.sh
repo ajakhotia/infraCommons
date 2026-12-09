@@ -42,11 +42,29 @@ fail() {
 
 # ---------------------------------------------------------------- helpers ----
 
+# Every network call goes through download or retry, so a transient DNS or connection failure
+# costs a retry instead of the run. Attempts back off exponentially, about a minute in all.
+readonly ATTEMPTS=6
+
+download() {
+  curl -fsSL --retry "$((ATTEMPTS - 1))" --retry-all-errors "$@"
+}
+
+retry() {
+  local attempt
+  for ((attempt = 1; attempt < ATTEMPTS; attempt++)); do
+    "$@" && return 0
+    echo "Attempt ${attempt} of '$*' failed; retrying in $((2 ** attempt)) s." >&2
+    sleep "$((2 ** attempt))"
+  done
+  "$@"
+}
+
 # Prints the raw vendor index page for callers to grep. Prints nothing when
 # the page cannot be fetched, so callers see that as "no entries found".
 fetch_index() {
   local url="$1"
-  curl -fsSL --compressed "${url}" || true
+  download --compressed "${url}" || true
 }
 
 # Installs a dearmored copy of the given public key at the given path.
@@ -54,7 +72,7 @@ install_signing_key() {
   local key_url="$1"
   local keyring_path="$2"
   install -d -m 0755 "$(dirname "${keyring_path}")"
-  curl -fsSL "${key_url}" | gpg --dearmor --yes -o "${keyring_path}"
+  download "${key_url}" | gpg --dearmor --yes -o "${keyring_path}"
   chmod 0644 "${keyring_path}"
 }
 
@@ -75,7 +93,7 @@ tap_gnu() {
   fi
 
   echo "gnu: Adding the Ubuntu Toolchain PPA (ubuntu-toolchain-r/test)..."
-  add-apt-repository -y -n ppa:ubuntu-toolchain-r/test
+  retry add-apt-repository -y -n ppa:ubuntu-toolchain-r/test
 }
 
 tap_llvm() {
@@ -152,7 +170,7 @@ tap_nvidia() {
   echo "nvidia: Installing ${keyring_url}..."
   local temporary_deb
   temporary_deb="$(mktemp --suffix=.deb)"
-  if ! curl -fsSL "${keyring_url}" -o "${temporary_deb}"; then
+  if ! download "${keyring_url}" -o "${temporary_deb}"; then
     rm -f "${temporary_deb}"
     fail "nvidia: Cannot fetch ${keyring_url}. NVIDIA may not publish for ${distro_id} ${version_id} (yet)."
   fi
@@ -183,7 +201,7 @@ tap_deadsnakes() {
   fi
 
   echo "deadsnakes: Adding the deadsnakes PPA (ppa:deadsnakes/ppa)..."
-  add-apt-repository -y -n ppa:deadsnakes/ppa
+  retry add-apt-repository -y -n ppa:deadsnakes/ppa
 }
 
 # ------------------------------------------------------------------- main ----
